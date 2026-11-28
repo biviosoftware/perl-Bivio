@@ -1,5 +1,4 @@
-# Copyright (c) 2002-2007 bivio Software, Inc.  All Rights Reserved.
-# $Id$
+# Copyright (c) 2002-2026 Bivio Software, Inc.  All Rights Reserved.
 package Bivio::Test::HTMLParser::Tables;
 use strict;
 use Bivio::Base 'Bivio::Test::HTMLParser';
@@ -15,6 +14,8 @@ sub do_rows {
     # L<do_rows_callback|"do_rows_callback"> for each row.
     #
     # The special field C<_row_index> is set to the value of the index of that row.
+    # The special field C<_after_row> is the cell of the b_after_row row (Table
+    # after_row) that follows the row.
     my($index) = -1;
 
     my($t) = _assert_table($self, $table_name);
@@ -133,6 +134,17 @@ sub new {
     return $self;
 }
 
+sub _after_row_index {
+    my($table) = @_;
+    return $table->{after_row_index}
+        if defined($table->{after_row_index});
+    push(
+        @{$table->{headings}},
+        Bivio::Test::HTMLParser::Tables::Cell->new({text => '_after_row'}),
+    );
+    return $table->{after_row_index} = $#{$table->{headings}};
+}
+
 sub _assert_column {
     my($self, $table_name, $column_name) = @_;
     my($table) = _assert_table($self, $table_name);
@@ -206,6 +218,8 @@ sub _end_td {
     my($fields) = $self->[$_IDI];
     return unless $fields->{table}
         && @{$fields->{table}->{rows}};
+    return _save_after_row($self, $fields)
+        if $fields->{in_after_row};
     _save_cell($self, $fields,
         $fields->{table}->{rows}->[$#{$fields->{table}->{rows}}]);
     return;
@@ -257,6 +271,17 @@ sub _links {
         cleaner => $self->get('cleaner'),
         elements => {},
     });
+}
+
+sub _save_after_row {
+    my($self, $fields) = @_;
+    my($cells) = [];
+    _save_cell($self, $fields, $cells);
+    return
+        unless int(@$cells);
+    my($table) = $fields->{table};
+    $table->{rows}->[-1]->[_after_row_index($table)] = $cells->[0];
+    return;
 }
 
 sub _save_cell {
@@ -323,8 +348,9 @@ sub _start_tr {
     # Only adds rows if rows has been initialized.
     my($fields) = $self->[$_IDI];
     return unless _in_data($fields);
+    $fields->{in_after_row} = ($attr->{class} || '') =~ /\bb_after_row\b/ ? 1 : 0;
     push(@{$fields->{table}->{rows}}, [])
-        if $fields->{table}->{rows};
+        if $fields->{table}->{rows} && !$fields->{in_after_row};
     return;
 }
 

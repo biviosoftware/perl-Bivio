@@ -1,5 +1,4 @@
-# Copyright (c) 2005 bivio Software, Inc.  All rights reserved.
-# $Id$
+# Copyright (c) 2005-2026 Bivio Software, Inc.  All rights reserved.
 my($_TMP);
 config({
     'Bivio::Test::HTMLParser::Forms' => {
@@ -230,6 +229,11 @@ options({
             ['Tables', 'Shares Held', 'rows', 2, 1, 'text'] => ['(600.0000)'],
         ],
     ], [
+        'after-row' => [
+            ['Tables', 'Ticket', 'rows', 1, 0, 'text'] => ['4'],
+            ['Tables', 'Ticket', 'rows', 2] => Bivio::DieCode->DIE,
+        ],
+    ], [
         'button-error' => [
             ['Forms', 'Copyright Release_1', 'submit', 'Copyright Release_1', 'error']
                 => ['To join the ballot, you must sign the Copyright Release'],
@@ -263,6 +267,12 @@ options({
              }] => sub {
                  return $_TMP == 2 ? 1 : 0;
              },
+        ],
+    ],
+    ['after-row', 'Tables'] => [
+        find_row => [
+            ['Ticket', 'Ticket', qr{4}] => qr{/crm_forum/close\?t=4},
+            ['Ticket', '_after_row', 'subj-a4b'] => qr{/crm_forum/close\?t=1},
         ],
     ],
     ['already-registered', 'Forms'] => [
